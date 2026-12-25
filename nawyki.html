@@ -1,0 +1,31 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nawyki">
+<link rel="apple-touch-icon" href="nawyki.png"><title>Nawyki</title><style>
+:root{color-scheme:light dark;--bg:#eef2f0;--c:#fff;--t:#14231d;--m:#5d6f67;--a:#1f8a5f;--l:#d5ded9}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--c:#1a2621;--t:#e8f0ec;--m:#93a69d;--l:#2d3d36}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px -apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:auto}
+.k{background:var(--c);border-radius:14px;padding:14px;margin:10px 0}small{color:var(--m)}
+input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--l);background:var(--c);color:var(--t)}
+input,select{width:100%;margin:4px 0}button.g{background:var(--a);color:#fff;border:0}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}.b{height:8px;background:var(--l);border-radius:4px;margin:6px 0}.b i{display:block;height:100%;background:var(--a);border-radius:4px}
+.d{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}.d span{aspect-ratio:1;border-radius:3px;background:var(--l)}.d .on{background:var(--a)}
+</style></head><body><h1>Dzisiaj</h1><div id="o"></div>
+<div class="k"><input id="n" placeholder="Nowy nawyk"><button class="g" onclick="add()">Dodaj nawyk</button></div><p class="r"><button onclick="kopia()">Zrób kopię</button><button onclick="wczytaj()">Wczytaj kopię</button></p><script>const KEY='nawyki',CHECK='h',START={h:['Brzuch','Stanie na rękach','Rysowanie','Czytanie'].map(n=>({n,d:{}}))};
+const $=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}S=S||START;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}draw()};
+function kopia(){prompt('Skopiuj i zapisz np. w Notatkach:',JSON.stringify(S))}
+function wczytaj(){const t=prompt('Wklej kopię:');if(!t)return;try{const n=JSON.parse(t);if(!n[CHECK])throw 0;S=n;save()}catch(x){alert('To nie jest poprawna kopia tej aplikacji.')}}
+
+const ago=i=>{const d=new Date();d.setDate(d.getDate()-i);return day(d)};
+function draw(){const done=S.h.filter(h=>h.d[ago(0)]).length;
+$('#o').innerHTML='<small>Zrobione '+done+' z '+S.h.length+'</small>'+S.h.map((h,i)=>{
+let s=0,k=h.d[ago(0)]?0:1;while(h.d[ago(k)]){s++;k++}
+const y=Object.keys(h.d).filter(x=>x.startsWith(ago(0).slice(0,4))).length;
+return '<div class="k"><div class="r"><b>'+e(h.n)+'</b><button class="'+(h.d[ago(0)]?'g':'')+'" onclick="tick('+i+')">'+(h.d[ago(0)]?'Zrobione ✓':'Odhacz')+'</button></div><small>Seria: '+s+' dni. W tym roku: '+y+'</small><div class="d">'+[...Array(28)].map((_,j)=>'<span class="'+(h.d[ago(27-j)]?'on':'')+'"></span>').join('')+'</div><div class="r"><small>Ostatnie 28 dni</small><button onclick="del('+i+')">Usuń</button></div></div>'}).join('')}
+function tick(i){const d=S.h[i].d,t=ago(0);d[t]?delete d[t]:d[t]=1;save()}
+function add(){const n=$('#n').value.trim();if(n){S.h.push({n,d:{}});$('#n').value='';save()}}
+function del(i){if(confirm('Usunąć nawyk i jego historię?')){S.h.splice(i,1);save()}}
+draw();document.addEventListener('visibilitychange',draw);</script></body></html>
