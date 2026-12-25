@@ -20,6 +20,8 @@ input,select{font-size:16px;width:100%;margin:4px 0}nav{gap:4px}nav button{paddi
 .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px 3px;background:repeating-linear-gradient(transparent 0 170px,#9a6a43 170px 180px);min-height:180px}
 .sp{width:36px;height:170px;margin-bottom:10px;padding:8px 2px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;font-size:13px;font-weight:700;border-radius:4px;box-shadow:inset 3px 0 #0003,inset -3px 0 #fff3}
 .new{animation:in .9s ease-out}@keyframes in{from{translate:0 -60px;opacity:0;scale:1.3}}@media(prefers-reduced-motion:reduce){.new{animation:none}}
+*{touch-action:manipulation}.med{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:12px}.med span{font-size:40px;display:block}.lock{opacity:.35;filter:grayscale(1)}
+.pop{position:fixed;left:50%;bottom:40%;font-size:28px;pointer-events:none;animation:pop 1.4s ease-out forwards}@keyframes pop{to{translate:var(--x) var(--y);rotate:200deg;opacity:0}}@media(prefers-reduced-motion:reduce){.pop{display:none}}
 </style></head><body><main id="o"></main><nav></nav><script>
 const e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let S;try{S=JSON.parse(localStorage.getItem('nawyki'))}catch(x){}
@@ -56,17 +58,28 @@ const o='<h2>Regał</h2><div class="k"><input id="q" placeholder="Tytuł lub aut
 +'<div class="k"><b>📖 Czytam teraz</b>'+covers('now','Przeczytana ✓','read')+'</div><div class="k"><b>🔖 Do przeczytania</b>'+covers('want','Zacznij','now')+'</div>'
 +'<div class="k"><b>🏆 Przeczytane: '+list('read').length+'</b><p><small>Stuknij grzbiet, aby wrócić do książki.</small></p><div class="row">'+list('read').map(([b,i])=>'<button class="sp'+(b===fresh?' new':'')+'" style="background:'+col[b.t.length%col.length]+'" onclick="back('+i+')">'+e(b.t)+'</button>').join('')+'</div></div>';
 return o}
-function move(i,to){const b=S.b[i];b.s=to;fresh=to=='read'?b:null;save();if(fresh){const n=$('.new');if(n)n.scrollIntoView({block:'center',behavior:'smooth'})}fresh=null}
+function move(i,to){const b=S.b[i];b.s=to;fresh=to=='read'?b:null;save();cheer();if(fresh){const n=$('.new');if(n)n.scrollIntoView({block:'center',behavior:'smooth'})}fresh=null}
 function back(i){if(confirm('„'+S.b[i].t+'”: przenieść z powrotem do „Czytam teraz”?'))move(i,'now')}
+const SONGS=['Survivor – Eye of the Tiger','Queen – Don’t Stop Me Now','Journey – Don’t Stop Believin’','Eminem – Lose Yourself','Kelly Clarkson – Stronger','Katy Perry – Roar','Bill Conti – Gonna Fly Now','Daft Punk – Harder Better Faster Stronger','Sia – Unstoppable','Imagine Dragons – Believer','Europe – The Final Countdown','Pharrell Williams – Happy','Dawid Podsiadło – Małomiasteczkowy','Perfect – Niewiele ci mogę dać'];
+const song=()=>{const n=SONGS[Math.floor(Date.parse(ago(0))/864e5)%SONGS.length];return '<div class="k"><small>Piosenka na dziś</small><br><b>🎵 '+n+'</b><br><a style="color:inherit" target="_blank" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n)+'">Posłuchaj na YouTube</a></div>'};
+const best=h=>{let p=null,n=0,m=0;for(const d of Object.keys(h.d).sort()){n=p&&gap(d,p)<=h.ev?n+1:1;m=Math.max(m,n);p=d}return m};
+function medals(){const t=S.h.reduce((a,h)=>a+Object.keys(h.d).length,0),b=Math.max(0,...S.h.map(best)),r=S.b.filter(x=>x.s=='read').length;
+return [['👟','Pierwszy krok',t,1],['🥉','Seria 3',b,3],['🥈','Seria 7',b,7],['🥇','Seria 14',b,14],['💎','Seria 30',b,30],['👑','Seria 100',b,100],['⚡','25 zadań',t,25],['🚀','100 zadań',t,100],['🏔️','365 zadań',t,365],['📗','1 książka',r,1],['📚','5 książek',r,5],['🦉','12 książek',r,12]]}
+const won=()=>medals().filter(m=>m[2]>=m[3]);
+const wall=()=>'<h2>Medale: '+won().length+' / '+medals().length+'</h2><div class="k med">'+medals().map(([i,n,v,g])=>'<div class="'+(v>=g?'':'lock')+'"><span>'+i+'</span><b>'+n+'</b><br>'+Math.min(v,g)+'/'+g+'</div>').join('')+'</div>';
+function party(){for(let i=0;i<18;i++){const p=document.createElement('div');p.className='pop';p.textContent=['🎉','⭐','✨'][i%3];p.style.setProperty('--x',(Math.random()*300-150)+'px');p.style.setProperty('--y',(Math.random()*500-300)+'px');document.body.append(p);setTimeout(()=>p.remove(),1500)}}
+let had=won().map(m=>m[1]);
+function cheer(){const now=won(),n=now.find(m=>!had.includes(m[1]));had=now.map(m=>m[1]);if(n){party();setTimeout(()=>alert('Nowy medal: '+n[0]+' '+n[1]),900)}}
+document.addEventListener('dblclick',v=>v.preventDefault(),{passive:false});
 function draw(){let o='';const h=S.h,todo=h.map((x,i)=>[x,i]).filter(([x])=>due(x)||x.d[ago(0)]),done=todo.filter(([x])=>x.d[ago(0)]).length;
-if(tab==0)o='<div class="k hero"><span style="font-size:36px">'+done+'/'+todo.length+'</span><div>'+Q[new Date().getDate()%Q.length]+'</div></div>'+(run?'<div class="k" style="text-align:center"><b>'+e(S.h[run.i].n)+'</b><h1 id="tm" style="font-size:56px;margin:8px"></h1><button onclick="run=null;draw()">Przerwij</button></div>':'')+(todo.map(([x,i])=>card(x,i)).join('')||'<div class="k">Dziś wolne. Odpocznij albo dodaj nawyk w Ustawieniach.</div>');
+if(tab==0)o='<div class="k hero"><span style="font-size:36px">'+done+'/'+todo.length+'</span><div>'+Q[new Date().getDate()%Q.length]+'</div></div>'+(run?'<div class="k" style="text-align:center"><b>'+e(S.h[run.i].n)+'</b><h1 id="tm" style="font-size:56px;margin:8px"></h1><button onclick="run=null;draw()">Przerwij</button></div>':'')+song()+(todo.map(([x,i])=>card(x,i)).join('')||'<div class="k">Dziś wolne. Odpocznij albo dodaj nawyk w Ustawieniach.</div>')+'<button onclick="add()">+ Dodaj nawyk</button>';
 if(tab==1)o=shelves();
-if(tab==2){const y=String(new Date().getFullYear());o='<h2>Rok '+y+'</h2>'+h.map(x=>'<div class="k" style="--a:'+look(x.n)[1]+'"><b>'+e(x.n)+'</b>'+year(x)+'<small>Dni w tym roku: '+Object.keys(x.d).filter(k=>k.startsWith(y)).length+'</small></div>').join('')}
+if(tab==2){const y=String(new Date().getFullYear());o=wall()+'<h2>Rok '+y+'</h2>'+h.map(x=>'<div class="k" style="--a:'+look(x.n)[1]+'"><b>'+e(x.n)+'</b>'+year(x)+'<small>Dni w tym roku: '+Object.keys(x.d).filter(k=>k.startsWith(y)).length+'</small></div>').join('')}
 if(tab==3)o='<h2>Poradniki</h2>'+Object.entries(G).map(([n,l])=>'<details class="k"><summary>'+n+'</summary><ol>'+l.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>').join('');
 if(tab==4)o='<h2>Ustawienia</h2>'+h.map((x,i)=>'<div class="k"><b>'+e(x.n)+'</b><br><small>Co ile dni</small><select onchange="set('+i+',\'ev\',+this.value)">'+[1,2,3,4,5,6,7].map(n=>'<option '+(n==x.ev?'selected':'')+'>'+n).join('')+'</select><small>Stoper w minutach (0 = bez)</small><input type="number" min="0" value="'+x.min+'" onchange="set('+i+',\'min\',Math.max(0,+this.value))"><small>Godzina przypomnienia</small><input type="time" value="'+x.at+'" onchange="set('+i+',\'at\',this.value)"><button onclick="ics('+i+')">🔔 Dodaj do kalendarza</button> <button onclick="del('+i+')">Usuń</button></div>').join('')+'<button onclick="add()">+ Nowy nawyk</button> <button onclick="kopia()">Zrób kopię</button> <button onclick="wczytaj()">Wczytaj kopię</button>';
 $('#o').innerHTML=o;tickT();
-$('nav').innerHTML=['Dziś','Regał','Rok','Porady','Ustaw.'].map((n,i)=>'<button style="--a:#4b3fd6" class="'+(i==tab?'on':'')+'" onclick="tab='+i+';draw();scrollTo(0,0)">'+n+'</button>').join('')}
-function tick(i){const d=S.h[i].d,t=ago(0);d[t]?delete d[t]:d[t]=1;save()}
+$('nav').innerHTML=['Dziś','Regał','Sukcesy','Porady','Ustaw.'].map((n,i)=>'<button style="--a:#4b3fd6" class="'+(i==tab?'on':'')+'" onclick="tab='+i+';draw();scrollTo(0,0)">'+n+'</button>').join('')}
+function tick(i){const d=S.h[i].d,t=ago(0);d[t]?delete d[t]:d[t]=1;save();if(d[t])party();cheer()}
 function set(i,k,v){S.h[i][k]=v;save()}
 function add(){const n=(prompt('Nazwa nawyku:')||'').trim();if(n){S.h.push({n,d:{},ev:1,at:'19:00',min:0});save()}}
 function del(i){if(confirm('Usunąć nawyk i historię?')){S.h.splice(i,1);run=null;save()}}
@@ -74,7 +87,7 @@ function start(i,m){run={i,m,end:Date.now()+m*60000};draw();scrollTo(0,0)}
 function tickT(){if(!run)return;const l=Math.max(0,Math.ceil((run.end-Date.now())/1000)),t=$('#tm');if(t)t.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l)return;
 const h=S.h[run.i],full=run.m>=h.min;run=null;h.d[ago(0)]=1;
 if(full){h.ok=(h.ok||0)+1;if(h.ok>=5){h.ok=0;if(confirm('5 pełnych sesji! Zwiększyć cel do '+(h.min+2)+' min?'))h.min+=2}}
-save();alert('Brawo! Zadanie zaliczone.')}
+save();party();cheer()}
 setInterval(tickT,500);
 async function search(){const q=$('#q').value.trim(),r=$('#res');if(!q)return;r.textContent='Szukam…';try{const j=await(await fetch('https://openlibrary.org/search.json?limit=9&fields=title,author_name,cover_i&q='+encodeURIComponent(q))).json();found=j.docs.map(d=>({t:d.title,c:d.cover_i||0}));r.innerHTML=found.map((b,i)=>'<div class="bk" onclick="pick('+i+')">'+cover(b)+e(b.t)+'</div>').join('')||'Brak wyników. Dodaj ręcznie.'}catch(x){r.textContent='Nie udało się wyszukać. Sprawdź internet.'}}
 function pick(i){S.b.unshift({...found[i],s:'want'});save()}
