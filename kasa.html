@@ -1,0 +1,33 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kasa">
+<link rel="apple-touch-icon" href="kasa.png"><title>Kasa</title><style>
+:root{color-scheme:light dark;--bg:#eef2f0;--c:#fff;--t:#14231d;--m:#5d6f67;--a:#2563b8;--l:#d5ded9}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--c:#1a2621;--t:#e8f0ec;--m:#93a69d;--l:#2d3d36}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px -apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:auto}
+.k{background:var(--c);border-radius:14px;padding:14px;margin:10px 0}small{color:var(--m)}
+input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--l);background:var(--c);color:var(--t)}
+input,select{width:100%;margin:4px 0}button.g{background:var(--a);color:#fff;border:0}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}.b{height:8px;background:var(--l);border-radius:4px;margin:6px 0}.b i{display:block;height:100%;background:var(--a);border-radius:4px}
+.d{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}.d span{aspect-ratio:1;border-radius:3px;background:var(--l)}.d .on{background:var(--a)}
+</style></head><body><h1>Moja kasa</h1><div id="o"></div>
+<div class="k"><b>Nowy wydatek</b><input id="a" inputmode="decimal" placeholder="Kwota"><select id="c"><option>Jedzenie<option>Dom i rachunki<option>Transport<option>Rozrywka<option>Zakupy<option>Inne</select><input id="n" placeholder="Opis (opcjonalnie)"><button class="g" onclick="add()">Zapisz wydatek</button></div><div id="l"></div><p class="r"><button onclick="kopia()">Zrób kopię</button><button onclick="wczytaj()">Wczytaj kopię</button></p><script>const KEY='kasa',CHECK='x',START={x:[],limit:0,cel:0,odl:0};
+const $=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}S=S||START;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}draw()};
+function kopia(){prompt('Skopiuj i zapisz np. w Notatkach:',JSON.stringify(S))}
+function wczytaj(){const t=prompt('Wklej kopię:');if(!t)return;try{const n=JSON.parse(t);if(!n[CHECK])throw 0;S=n;save()}catch(x){alert('To nie jest poprawna kopia tej aplikacji.')}}
+
+const num=v=>parseFloat(String(v).replace(',','.').replace(/\s/g,''))||0,zl=v=>v.toLocaleString('pl-PL',{style:'currency',currency:S.w||'PLN'});
+function draw(){const now=new Date(),m=day(now).slice(0,7),l=S.x.filter(x=>x.d.startsWith(m)),sum=l.reduce((a,x)=>a+x.a,0),left=S.limit-sum,
+days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1,cat={};l.forEach(x=>cat[x.c]=(cat[x.c]||0)+x.a);
+$('#o').innerHTML='<div class="k"><small>Wydane w tym miesiącu</small><h2>'+zl(sum)+'</h2>'+(S.limit?'<div class="b"><i style="width:'+Math.min(100,sum/S.limit*100)+'%"></i></div>'+(left>=0?'Zostało '+zl(left)+', czyli '+zl(left/days)+' dziennie':'Przekroczony limit o '+zl(-left)):'Ustaw limit miesięczny')+'<p><button onclick="set(\'limit\',\'Limit miesięczny:\')">Ustaw limit</button></p></div>'
++'<div class="k"><b>Oszczędności</b><p>'+zl(S.odl)+(S.cel?' z '+zl(S.cel):'')+'</p><div class="b"><i style="width:'+(S.cel?Math.max(0,Math.min(100,S.odl/S.cel*100)):0)+'%"></i></div><button onclick="set(\'cel\',\'Cel oszczędzania:\')">Ustaw cel</button> <button class="g" onclick="wplac()">Odłóż</button></div>'
++(l.length?'<div class="k"><b>Na co idą pieniądze</b>'+Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>'<div class="r"><span>'+e(c)+'</span><span>'+zl(v)+'</span></div><div class="b"><i style="width:'+v/sum*100+'%"></i></div>').join('')+'</div>':'');
+$('#l').innerHTML=S.x.slice(-30).reverse().map(x=>'<div class="k r"><span>'+e(x.n||x.c)+'<br><small>'+x.d+'</small></span><span>'+zl(x.a)+' <button onclick="del('+x.id+')">✕</button></span></div>').join('')}
+function add(){const a=num($('#a').value);if(a<=0)return alert('Wpisz kwotę.');S.x.push({id:Date.now(),a,c:$('#c').value,n:$('#n').value.trim(),d:day(new Date())});$('#a').value=$('#n').value='';save()}
+function set(k,q){const v=prompt(q,S[k]||'');if(v!==null){S[k]=Math.max(0,num(v));save()}}
+function wplac(){const v=prompt('Ile odkładasz? (z minusem = wypłata)');if(v!==null){S.odl+=num(v);save()}}
+function del(id){if(confirm('Usunąć wydatek?')){S.x=S.x.filter(x=>x.id!==id);save()}}
+draw();</script></body></html>
