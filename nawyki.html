@@ -2,30 +2,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nawyki">
 <link rel="apple-touch-icon" href="nawyki.png"><title>Nawyki</title><style>
-:root{color-scheme:light dark;--bg:#eef2f0;--c:#fff;--t:#14231d;--m:#5d6f67;--a:#1f8a5f;--l:#d5ded9}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--c:#1a2621;--t:#e8f0ec;--m:#93a69d;--l:#2d3d36}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px -apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:auto}
-.k{background:var(--c);border-radius:14px;padding:14px;margin:10px 0}small{color:var(--m)}
-input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--l);background:var(--c);color:var(--t)}
-input,select{width:100%;margin:4px 0}button.g{background:var(--a);color:#fff;border:0}
-.r{display:flex;justify-content:space-between;align-items:center;gap:8px}.b{height:8px;background:var(--l);border-radius:4px;margin:6px 0}.b i{display:block;height:100%;background:var(--a);border-radius:4px}
-.d{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}.d span{aspect-ratio:1;border-radius:3px;background:var(--l)}.d .on{background:var(--a)}
-</style></head><body><h1>Dzisiaj</h1><div id="o"></div>
-<div class="k"><input id="n" placeholder="Nowy nawyk"><button class="g" onclick="add()">Dodaj nawyk</button></div><p class="r"><button onclick="kopia()">Zrób kopię</button><button onclick="wczytaj()">Wczytaj kopię</button></p><script>const KEY='nawyki',CHECK='h',START={h:['Brzuch','Stanie na rękach','Rysowanie','Czytanie'].map(n=>({n,d:{}}))};
-const $=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}S=S||START;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}draw()};
-function kopia(){prompt('Skopiuj i zapisz np. w Notatkach:',JSON.stringify(S))}
-function wczytaj(){const t=prompt('Wklej kopię:');if(!t)return;try{const n=JSON.parse(t);if(!n[CHECK])throw 0;S=n;save()}catch(x){alert('To nie jest poprawna kopia tej aplikacji.')}}
-
-const ago=i=>{const d=new Date();d.setDate(d.getDate()-i);return day(d)};
-function draw(){const done=S.h.filter(h=>h.d[ago(0)]).length;
-$('#o').innerHTML='<small>Zrobione '+done+' z '+S.h.length+'</small>'+S.h.map((h,i)=>{
-let s=0,k=h.d[ago(0)]?0:1;while(h.d[ago(k)]){s++;k++}
-const y=Object.keys(h.d).filter(x=>x.startsWith(ago(0).slice(0,4))).length;
-return '<div class="k"><div class="r"><b>'+e(h.n)+'</b><button class="'+(h.d[ago(0)]?'g':'')+'" onclick="tick('+i+')">'+(h.d[ago(0)]?'Zrobione ✓':'Odhacz')+'</button></div><small>Seria: '+s+' dni. W tym roku: '+y+'</small><div class="d">'+[...Array(28)].map((_,j)=>'<span class="'+(h.d[ago(27-j)]?'on':'')+'"></span>').join('')+'</div><div class="r"><small>Ostatnie 28 dni</small><button onclick="del('+i+')">Usuń</button></div></div>'}).join('')}
+:root{color-scheme:light dark;--bg:#f0f1fa;--c:#fff;--t:#1a1b3a;--m:#63658a;--l:#dcdef0}
+@media(prefers-color-scheme:dark){:root{--bg:#11122a;--c:#1d1f42;--t:#eef0ff;--m:#9ea1cc;--l:#313461}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--t);font:16px ui-rounded,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 90px)}
+.k{background:var(--c);border-radius:20px;padding:16px;margin:12px 0}small{color:var(--m)}
+.hero{background:linear-gradient(140deg,#4b3fd6,#b4489e);color:#fff;display:flex;gap:16px;align-items:center}
+button,input{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--l);color:var(--t)}
+.r{display:flex;align-items:center;gap:12px}.r>div{flex:1}.i{font-size:30px;width:52px;height:52px;border-radius:16px;background:var(--a);display:grid;place-items:center}
+.on{background:var(--a)!important;color:#fff}.d{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}.d span{aspect-ratio:1;border-radius:4px;background:var(--l)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:var(--c);padding:10px 14px calc(env(safe-area-inset-bottom) + 10px)}nav button{flex:1}
+summary{font-weight:700}li{margin:8px 0}svg{flex:none}
+</style></head><body><main id="o"></main><nav></nav><script>
+const e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let S;try{S=JSON.parse(localStorage.getItem('nawyki'))}catch(x){}
+S=S||{h:['Brzuch','Stanie na rękach','Rysowanie','Czytanie'].map(n=>({n,d:{}}))};
+const save=()=>{try{localStorage.setItem('nawyki',JSON.stringify(S))}catch(x){}draw()};
+const ago=i=>{const d=new Date();d.setDate(d.getDate()-i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const look=n=>/brzu/i.test(n)?['🔥','#e8633a']:/ręk/i.test(n)?['🤸','#8a4fd8']:/rys/i.test(n)?['✏️','#d6478b']:/czyt/i.test(n)?['📖','#1f8f83']:['⭐','#3c6fe0'];
+const streak=h=>{let s=0,k=h.d[ago(0)]?0:1;while(h.d[ago(k)]){s++;k++}return s};
+const Q=['Mały krok dziś to duża zmiana za rok.','Nie musisz być idealny. Wystarczy, że wrócisz.','Pięć minut to więcej niż zero.','Jeden opuszczony dzień się zdarza. Nie rób z niego dwóch.','Zacznij tak łatwo, żeby trudno było odmówić.','Porównuj się z sobą sprzed miesiąca.','Najtrudniej jest rozłożyć matę. Potem już idzie.'];
+const G={
+'🔥 Brzuch':['Deska: 3 razy po 20–30 sekund','Dead bug: 3 serie po 8 na stronę, plecy przy podłodze','Spięcia: 3 serie po 12, bez ciągnięcia za kark','Co tydzień dodaj kilka sekund lub powtórzeń'],
+'🤸 Stanie na rękach':['Rozgrzej nadgarstki i barki (krążenia, lekki nacisk na dłonie)','Hollow body na plecach: 3 razy po 15 sekund','Nogi na ścianę: wejdź tyłem po ścianie tylko tak wysoko, jak czujesz się pewnie','Naucz się bezpiecznie schodzić bokiem','Dopiero potem wymachy do ściany, na końcu próby bez ściany. Przy bólu przerwij.'],
+'✏️ Rysowanie':['2 minuty luźnych linii i kółek','Narysuj kubek z prostych brył: walec i elipsy','Zaznacz światło i cień trzema odcieniami','Zapisuj datę i porównuj rysunki co miesiąc'],
+'📖 Czytanie':['Zacznij od 10 stron lub 10 minut','Trzymaj książkę tam, gdzie zwykle sięgasz po telefon','Czytaj o stałej porze, np. przed snem','Po czytaniu zapisz jedno zdanie o tym, co zostało']};
+let tab=0,left=0,T;
+function draw(){const h=S.h,done=h.filter(x=>x.d[ago(0)]).length,p=h.length?done/h.length:0,
+all=h.reduce((a,x)=>a+Object.keys(x.d).length,0),best=Math.max(0,...h.map(streak));let o='';
+if(tab==0)o='<div class="k hero"><svg width="96" height="96" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#fff4" stroke-width="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="'+p*100+' 100" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" fill="#fff" font-size="8">'+done+'/'+h.length+'</text></svg><div><b>'+(p==1?'Komplet na dziś! 🎉':'Twój dzisiejszy plan')+'</b><p>'+Q[new Date().getDate()%Q.length]+'</p></div></div>'
++h.map((x,i)=>{const[I,a]=look(x.n),d=x.d[ago(0)];return '<div class="k r" style="--a:'+a+'"><span class="i">'+I+'</span><div><b>'+e(x.n)+'</b><br><small>Seria: '+streak(x)+' dni</small></div><button class="'+(d?'on':'')+'" onclick="tick('+i+')">'+(d?'✓':'Zrób')+'</button></div>'}).join('')
++'<button onclick="add()">+ Nowy nawyk</button>';
+if(tab==1)o='<h2>Poradniki</h2><div class="k"><b>Stoper: <span id="s">'+left+'</span> s</b><p><button onclick="run(30)">30 s</button> <button onclick="run(600)">10 min</button></p></div>'+Object.entries(G).map(([n,l])=>'<details class="k"><summary>'+n+'</summary><ol>'+l.map(s=>'<li>'+s+'</li>').join('')+'</ol></details>').join('');
+if(tab==2)o='<h2>Postępy</h2><div class="k hero"><span style="font-size:54px">'+(all<10?'🌱':all<50?'🌿':all<150?'🌳':'🏔️')+'</span><div><b>Poziom '+(1+Math.floor(all/20))+'</b><br>Łącznie odhaczone: '+all+'<br>Najdłuższa trwająca seria: '+best+'</div></div><div class="k">'+[[1,'Pierwszy krok'],[25,'25 razy'],[100,'Setka'],[365,'365 razy']].map(([n,t])=>'<p>'+(all>=n?'🏅 ':'🔒 ')+t+'</p>').join('')+'</div>'
++h.map((x,i)=>'<div class="k" style="--a:'+look(x.n)[1]+'"><b>'+e(x.n)+'</b><div class="d">'+[...Array(56)].map((_,j)=>'<span class="'+(x.d[ago(55-j)]?'on':'')+'"></span>').join('')+'</div><small>Ostatnie 8 tygodni</small> <button onclick="del('+i+')">Usuń</button></div>').join('')+'<button onclick="kopia()">Zrób kopię</button> <button onclick="wczytaj()">Wczytaj kopię</button>';
+document.querySelector('#o').innerHTML=o;
+document.querySelector('nav').innerHTML=['Dziś','Poradniki','Postępy'].map((n,i)=>'<button style="--a:#4b3fd6" class="'+(i==tab?'on':'')+'" onclick="tab='+i+';draw();scrollTo(0,0)">'+n+'</button>').join('')}
 function tick(i){const d=S.h[i].d,t=ago(0);d[t]?delete d[t]:d[t]=1;save()}
-function add(){const n=$('#n').value.trim();if(n){S.h.push({n,d:{}});$('#n').value='';save()}}
+function add(){const n=(prompt('Nazwa nawyku:')||'').trim();if(n){S.h.push({n,d:{}});save()}}
 function del(i){if(confirm('Usunąć nawyk i jego historię?')){S.h.splice(i,1);save()}}
-draw();document.addEventListener('visibilitychange',draw);</script></body></html>
+function run(n){clearInterval(T);const end=Date.now()+n*1000;const f=()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));const s=document.querySelector('#s');if(s)s.textContent=left;if(!left)clearInterval(T)};f();T=setInterval(f,250)}
+function kopia(){prompt('Skopiuj i zapisz w Notatkach:',JSON.stringify(S))}
+function wczytaj(){const t=prompt('Wklej kopię:');if(!t)return;try{const n=JSON.parse(t);if(!n.h)throw 0;S=n;save()}catch(x){alert('To nie jest poprawna kopia.')}}
+document.addEventListener('visibilitychange',draw);draw();
+</script></body></html>
