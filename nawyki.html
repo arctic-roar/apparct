@@ -1,5 +1,5 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nawyki">
 <link rel="apple-touch-icon" href="nawyki.png"><title>Nawyki</title><style>
 :root{color-scheme:light dark;--bg:#f0f1fa;--c:#fff;--t:#1a1b3a;--m:#63658a;--l:#dcdef0}
@@ -12,6 +12,11 @@ button,input{font:inherit;border:0;border-radius:12px;padding:10px 14px;backgrou
 .on{background:var(--a)!important;color:#fff}.d{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}.d span{aspect-ratio:1;border-radius:4px;background:var(--l)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:var(--c);padding:10px 14px calc(env(safe-area-inset-bottom) + 10px)}nav button{flex:1}
 summary{font-weight:700}li{margin:8px 0}svg{flex:none}
+html,body{width:100%;overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y;-webkit-text-size-adjust:100%}
+body{overflow-wrap:anywhere}main,.k,.r>*{min-width:0;max-width:100%}.d{grid-template-columns:repeat(14,minmax(0,1fr))}button{touch-action:manipulation}
+.g{display:grid;grid-template-columns:28px repeat(31,minmax(0,1fr));gap:1px;font-size:9px;align-items:center;margin:8px 0}.g i{aspect-ratio:1;background:var(--l);border-radius:2px}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}.bk{text-align:center;font-size:12px;border-bottom:8px solid #9a6a43;padding:10px 0 4px}.cv{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px 8px 8px 4px;background:#4b3fd6;color:#fff;display:grid;place-items:center;overflow:hidden;padding:0}
+input,select{font-size:16px;width:100%;margin:4px 0}nav{gap:4px}nav button{padding:10px 2px;font-size:13px}select{font:inherit;border:0;border-radius:12px;padding:10px;background:var(--l);color:var(--t)}
 </style></head><body><main id="o"></main><nav></nav><script>
 const e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let S;try{S=JSON.parse(localStorage.getItem('nawyki'))}catch(x){}
@@ -26,22 +31,45 @@ const G={
 '🤸 Stanie na rękach':['Rozgrzej nadgarstki i barki (krążenia, lekki nacisk na dłonie)','Hollow body na plecach: 3 razy po 15 sekund','Nogi na ścianę: wejdź tyłem po ścianie tylko tak wysoko, jak czujesz się pewnie','Naucz się bezpiecznie schodzić bokiem','Dopiero potem wymachy do ściany, na końcu próby bez ściany. Przy bólu przerwij.'],
 '✏️ Rysowanie':['2 minuty luźnych linii i kółek','Narysuj kubek z prostych brył: walec i elipsy','Zaznacz światło i cień trzema odcieniami','Zapisuj datę i porównuj rysunki co miesiąc'],
 '📖 Czytanie':['Zacznij od 10 stron lub 10 minut','Trzymaj książkę tam, gdzie zwykle sięgasz po telefon','Czytaj o stałej porze, np. przed snem','Po czytaniu zapisz jedno zdanie o tym, co zostało']};
-let tab=0,left=0,T;
-function draw(){const h=S.h,done=h.filter(x=>x.d[ago(0)]).length,p=h.length?done/h.length:0,
-all=h.reduce((a,x)=>a+Object.keys(x.d).length,0),best=Math.max(0,...h.map(streak));let o='';
-if(tab==0)o='<div class="k hero"><svg width="96" height="96" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#fff4" stroke-width="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="'+p*100+' 100" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" fill="#fff" font-size="8">'+done+'/'+h.length+'</text></svg><div><b>'+(p==1?'Komplet na dziś! 🎉':'Twój dzisiejszy plan')+'</b><p>'+Q[new Date().getDate()%Q.length]+'</p></div></div>'
-+h.map((x,i)=>{const[I,a]=look(x.n),d=x.d[ago(0)];return '<div class="k r" style="--a:'+a+'"><span class="i">'+I+'</span><div><b>'+e(x.n)+'</b><br><small>Seria: '+streak(x)+' dni</small></div><button class="'+(d?'on':'')+'" onclick="tick('+i+')">'+(d?'✓':'Zrób')+'</button></div>'}).join('')
-+'<button onclick="add()">+ Nowy nawyk</button>';
-if(tab==1)o='<h2>Poradniki</h2><div class="k"><b>Stoper: <span id="s">'+left+'</span> s</b><p><button onclick="run(30)">30 s</button> <button onclick="run(600)">10 min</button></p></div>'+Object.entries(G).map(([n,l])=>'<details class="k"><summary>'+n+'</summary><ol>'+l.map(s=>'<li>'+s+'</li>').join('')+'</ol></details>').join('');
-if(tab==2)o='<h2>Postępy</h2><div class="k hero"><span style="font-size:54px">'+(all<10?'🌱':all<50?'🌿':all<150?'🌳':'🏔️')+'</span><div><b>Poziom '+(1+Math.floor(all/20))+'</b><br>Łącznie odhaczone: '+all+'<br>Najdłuższa trwająca seria: '+best+'</div></div><div class="k">'+[[1,'Pierwszy krok'],[25,'25 razy'],[100,'Setka'],[365,'365 razy']].map(([n,t])=>'<p>'+(all>=n?'🏅 ':'🔒 ')+t+'</p>').join('')+'</div>'
-+h.map((x,i)=>'<div class="k" style="--a:'+look(x.n)[1]+'"><b>'+e(x.n)+'</b><div class="d">'+[...Array(56)].map((_,j)=>'<span class="'+(x.d[ago(55-j)]?'on':'')+'"></span>').join('')+'</div><small>Ostatnie 8 tygodni</small> <button onclick="del('+i+')">Usuń</button></div>').join('')+'<button onclick="kopia()">Zrób kopię</button> <button onclick="wczytaj()">Wczytaj kopię</button>';
-document.querySelector('#o').innerHTML=o;
-document.querySelector('nav').innerHTML=['Dziś','Poradniki','Postępy'].map((n,i)=>'<button style="--a:#4b3fd6" class="'+(i==tab?'on':'')+'" onclick="tab='+i+';draw();scrollTo(0,0)">'+n+'</button>').join('')}
+
+const $=q=>document.querySelector(q);
+S.b=S.b||[];
+S.h.forEach(h=>{h.ev=h.ev||1;h.at=h.at||'19:00';if(h.min===undefined)h.min=/czyt/i.test(h.n)?10:/rys/i.test(h.n)?10:0});
+const gap=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
+const last=h=>Object.keys(h.d).sort().pop();
+const due=h=>!last(h)||gap(ago(0),last(h))>=h.ev;
+const series=h=>{let k=Object.keys(h.d).sort().reverse(),p=ago(0),n=0;for(const d of k){if(gap(p,d)>h.ev)break;n++;p=d}return n};
+let tab=0,run=null,found=[];
+const card=(h,i)=>{const[I,a]=look(h.n),d=h.d[ago(0)];return '<div class="k" style="--a:'+a+'"><div class="r"><span class="i">'+I+'</span><div><b>'+e(h.n)+'</b><br><small>Seria: '+series(h)+' · co '+h.ev+' dn.</small></div><button class="'+(d?'on':'')+'" onclick="tick('+i+')">'+(d?'✓':'Zrób')+'</button></div>'+(h.min&&!d?'<p><button onclick="start('+i+','+h.min+')">▶ '+h.min+' min</button> <button onclick="start('+i+',2)">Tylko 2 min</button></p>':'')+'</div>'};
+const year=h=>{const y=new Date().getFullYear();let o='<div class="g">';['Sty','Lut','Mar','Kwi','Maj','Cze','Lip','Sie','Wrz','Paź','Lis','Gru'].forEach((m,j)=>{o+='<span>'+m+'</span>';for(let d=1;d<=31;d++){const ok=d<=new Date(y,j+1,0).getDate(),key=y+'-'+String(j+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');o+='<i'+(h.d[key]?' class="on"':ok?'':' style="opacity:0"')+'></i>'}});return o+'</div>'};
+const cover=b=>b.c?'<img class="cv" src="https://covers.openlibrary.org/b/id/'+Number(b.c)+'-M.jpg" alt="">':'<div class="cv">'+e(b.t)+'</div>';
+function draw(){let o='';const h=S.h,todo=h.map((x,i)=>[x,i]).filter(([x])=>due(x)||x.d[ago(0)]),done=todo.filter(([x])=>x.d[ago(0)]).length;
+if(tab==0)o='<div class="k hero"><span style="font-size:36px">'+done+'/'+todo.length+'</span><div>'+Q[new Date().getDate()%Q.length]+'</div></div>'+(run?'<div class="k" style="text-align:center"><b>'+e(S.h[run.i].n)+'</b><h1 id="tm" style="font-size:56px;margin:8px"></h1><button onclick="run=null;draw()">Przerwij</button></div>':'')+(todo.map(([x,i])=>card(x,i)).join('')||'<div class="k">Dziś wolne. Odpocznij albo dodaj nawyk w Ustawieniach.</div>');
+if(tab==1)o='<h2>Regał</h2><div class="k"><input id="q" placeholder="Tytuł lub autor"><button onclick="search()">Szukaj książki</button> <button onclick="manual()">Dodaj ręcznie</button><div id="res" class="shelf"></div></div><div class="k shelf">'+(S.b.map((b,i)=>'<div class="bk">'+cover(b)+e(b.t)+'<br><button onclick="read('+i+')">'+(b.done?'✅ Przeczytana':'📖 Czytam')+'</button> <button onclick="rmb('+i+')">✕</button></div>').join('')||'<small>Regał jest pusty. Dodaj pierwszą książkę.</small>')+'</div>';
+if(tab==2){const y=String(new Date().getFullYear());o='<h2>Rok '+y+'</h2>'+h.map(x=>'<div class="k" style="--a:'+look(x.n)[1]+'"><b>'+e(x.n)+'</b>'+year(x)+'<small>Dni w tym roku: '+Object.keys(x.d).filter(k=>k.startsWith(y)).length+'</small></div>').join('')}
+if(tab==3)o='<h2>Poradniki</h2>'+Object.entries(G).map(([n,l])=>'<details class="k"><summary>'+n+'</summary><ol>'+l.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>').join('');
+if(tab==4)o='<h2>Ustawienia</h2>'+h.map((x,i)=>'<div class="k"><b>'+e(x.n)+'</b><br><small>Co ile dni</small><select onchange="set('+i+',\'ev\',+this.value)">'+[1,2,3,4,5,6,7].map(n=>'<option '+(n==x.ev?'selected':'')+'>'+n).join('')+'</select><small>Stoper w minutach (0 = bez)</small><input type="number" min="0" value="'+x.min+'" onchange="set('+i+',\'min\',Math.max(0,+this.value))"><small>Godzina przypomnienia</small><input type="time" value="'+x.at+'" onchange="set('+i+',\'at\',this.value)"><button onclick="ics('+i+')">🔔 Dodaj do kalendarza</button> <button onclick="del('+i+')">Usuń</button></div>').join('')+'<button onclick="add()">+ Nowy nawyk</button> <button onclick="kopia()">Zrób kopię</button> <button onclick="wczytaj()">Wczytaj kopię</button>';
+$('#o').innerHTML=o;tickT();
+$('nav').innerHTML=['Dziś','Regał','Rok','Porady','Ustaw.'].map((n,i)=>'<button style="--a:#4b3fd6" class="'+(i==tab?'on':'')+'" onclick="tab='+i+';draw();scrollTo(0,0)">'+n+'</button>').join('')}
 function tick(i){const d=S.h[i].d,t=ago(0);d[t]?delete d[t]:d[t]=1;save()}
-function add(){const n=(prompt('Nazwa nawyku:')||'').trim();if(n){S.h.push({n,d:{}});save()}}
-function del(i){if(confirm('Usunąć nawyk i jego historię?')){S.h.splice(i,1);save()}}
-function run(n){clearInterval(T);const end=Date.now()+n*1000;const f=()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));const s=document.querySelector('#s');if(s)s.textContent=left;if(!left)clearInterval(T)};f();T=setInterval(f,250)}
+function set(i,k,v){S.h[i][k]=v;save()}
+function add(){const n=(prompt('Nazwa nawyku:')||'').trim();if(n){S.h.push({n,d:{},ev:1,at:'19:00',min:0});save()}}
+function del(i){if(confirm('Usunąć nawyk i historię?')){S.h.splice(i,1);run=null;save()}}
+function start(i,m){run={i,m,end:Date.now()+m*60000};draw();scrollTo(0,0)}
+function tickT(){if(!run)return;const l=Math.max(0,Math.ceil((run.end-Date.now())/1000)),t=$('#tm');if(t)t.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l)return;
+const h=S.h[run.i],full=run.m>=h.min;run=null;h.d[ago(0)]=1;
+if(full){h.ok=(h.ok||0)+1;if(h.ok>=5){h.ok=0;if(confirm('5 pełnych sesji! Zwiększyć cel do '+(h.min+2)+' min?'))h.min+=2}}
+save();alert('Brawo! Zadanie zaliczone.')}
+setInterval(tickT,500);
+async function search(){const q=$('#q').value.trim(),r=$('#res');if(!q)return;r.textContent='Szukam…';try{const j=await(await fetch('https://openlibrary.org/search.json?limit=9&fields=title,author_name,cover_i&q='+encodeURIComponent(q))).json();found=j.docs.map(d=>({t:d.title,c:d.cover_i||0}));r.innerHTML=found.map((b,i)=>'<div class="bk" onclick="pick('+i+')">'+cover(b)+e(b.t)+'</div>').join('')||'Brak wyników. Dodaj ręcznie.'}catch(x){r.textContent='Nie udało się wyszukać. Sprawdź internet.'}}
+function pick(i){S.b.unshift(found[i]);save()}
+function manual(){const t=(prompt('Tytuł książki:')||'').trim();if(t){S.b.unshift({t,c:0});save()}}
+function read(i){S.b[i].done=!S.b[i].done;save()}
+function rmb(i){if(confirm('Usunąć książkę?')){S.b.splice(i,1);save()}}
+function ics(i){const h=S.h[i],n=h.n.replace(/[\\;,]/g,'\\$&'),d=ago(0).replace(/-/g,''),t=(h.at||'19:00').replace(':','')+'00';
+const x=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//nawyki//PL','BEGIN:VEVENT','UID:'+Date.now()+'@nawyki','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+t,'DURATION:PT15M','RRULE:FREQ=DAILY;INTERVAL='+h.ev,'SUMMARY:'+n,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+n,'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/calendar'}));a.download='nawyk.ics';a.click()}
 function kopia(){prompt('Skopiuj i zapisz w Notatkach:',JSON.stringify(S))}
-function wczytaj(){const t=prompt('Wklej kopię:');if(!t)return;try{const n=JSON.parse(t);if(!n.h)throw 0;S=n;save()}catch(x){alert('To nie jest poprawna kopia.')}}
+function wczytaj(){const t=prompt('Wklej kopię:');if(!t)return;try{const n=JSON.parse(t);if(!n.h)throw 0;localStorage.setItem('nawyki',t);location.reload()}catch(x){alert('To nie jest poprawna kopia.')}}
 document.addEventListener('visibilitychange',draw);draw();
 </script></body></html>
