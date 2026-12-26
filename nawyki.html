@@ -1,7 +1,7 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nawyki">
-<link rel="apple-touch-icon" href="nawyki.png"><title>Nawyki</title><style>
+<link rel="apple-touch-icon" href="nawyki-ikona.png"><title>Nawyki</title><style>
 :root{color-scheme:light dark;--bg:#f0f1fa;--c:#fff;--t:#1a1b3a;--m:#63658a;--l:#dcdef0}
 @media(prefers-color-scheme:dark){:root{--bg:#11122a;--c:#1d1f42;--t:#eef0ff;--m:#9ea1cc;--l:#313461}}
 *{box-sizing:border-box}body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--t);font:16px ui-rounded,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 90px)}
@@ -58,7 +58,7 @@ const list=st=>{const l=S.b.map((b,i)=>[b,i]).filter(([b])=>(b.k||'b')==kind&&b.
 const covers=(st,btn,to)=>'<div class="shelf">'+(list(st).map(([b,i])=>'<div class="bk">'+cover(b)+e(b.t)+stars(b,i)+'<button onclick="move('+i+',\''+to+'\')">'+btn+'</button> <button onclick="rmb('+i+')">✕</button></div>').join('')||'<small>Pusto</small>')+'</div>';
 const col=['#8c2f39','#1f5f8b','#2f6b4f','#6b4c9a','#b5651d','#34495e'],x=S.b[sel];
 return '<h2>Regał</h2><div class="r">'+Object.keys(K).map(k=>'<button style="--a:#4b3fd6;flex:1;padding:10px 2px" class="'+(k==kind?'on':'')+'" onclick="kind=\''+k+'\';sel=null;draw()">'+K[k][0]+'</button>').join('')+'</div>'
-+'<div class="k"><input id="q" placeholder="Tytuł">'+(kind=='f'?'':'<button onclick="search()">Szukaj</button> ')+'<button onclick="manual()">Dodaj ręcznie</button><div id="res" class="shelf"></div>'+(kind=='s'?'<small>Okładki seriali: TVmaze</small>':'')+'</div>'
++'<div class="k"><input id="q" placeholder="Tytuł">'+'<button onclick="search()">Szukaj</button> '+'<button onclick="manual()">Dodaj ręcznie</button><div id="res" class="shelf"></div>'+(kind=='s'?'<small>Okładki seriali: TVmaze</small>':'')+(kind=='f'?'<p><button onclick="setKey()">'+(S.key?'Zmień':'Wklej')+' klucz TMDB</button></p><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small>':'')+'</div>'
 +'<select onchange="sort=this.value;draw()">'+[['new','Sortuj: ostatnio dodane'],['abc','Sortuj: tytuł A–Z'],['r','Sortuj: najwyższa ocena']].map(([v,n])=>'<option value="'+v+'"'+(v==sort?' selected':'')+'>'+n+'</option>').join('')+'</select>'
 +'<div class="k"><b>'+L[1]+'</b>'+covers('now',L[4],'read')+'</div><div class="k"><b>'+L[2]+'</b>'+covers('want','Zacznij','now')+'</div>'
 +'<div class="k"><b>🏆 '+L[3]+': '+list('read').length+'</b><p><small>Stuknij grzbiet, aby ocenić lub przenieść.</small></p><div class="row">'+list('read').map(([b,i])=>'<button class="sp'+(b===fresh?' new':'')+'" style="background:'+col[b.t.length%col.length]+'" onclick="sel='+i+';draw()">'+(b.r?'★'+b.r+' ':'')+e(b.t)+'</button>').join('')+'</div>'
@@ -94,7 +94,9 @@ const h=S.h[run.i],full=run.m>=h.min;run=null;h.d[ago(0)]=1;
 if(full){h.ok=(h.ok||0)+1;if(h.ok>=5){h.ok=0;if(confirm('5 pełnych sesji! Zwiększyć cel do '+(h.min+2)+' min?'))h.min+=2}}
 save();party();cheer()}
 setInterval(tickT,500);
-async function search(){const q=$('#q').value.trim(),r=$('#res'),k=kind;if(!q)return;r.textContent='Szukam…';try{const u=k=='s'?'https://api.tvmaze.com/search/shows?q=':'https://openlibrary.org/search.json?limit=9&fields=title,cover_i&q=';const j=await(await fetch(u+encodeURIComponent(q))).json();found=k=='s'?j.slice(0,9).map(x=>({t:x.show.name,img:x.show.image?x.show.image.medium:'',k})):j.docs.map(d=>({t:d.title,c:d.cover_i||0,k}));r.innerHTML=found.map((b,i)=>'<div class="bk" onclick="pick('+i+')">'+cover(b)+e(b.t)+'</div>').join('')||'Brak wyników. Dodaj ręcznie.'}catch(x){r.textContent='Nie udało się wyszukać.'}}
+function show(r){r.innerHTML=found.map((b,i)=>'<div class="bk" onclick="pick('+i+')">'+cover(b)+e(b.t)+'</div>').join('')||'Brak wyników. Dodaj ręcznie.'}
+function setKey(){const v=prompt('Klucz API z TMDB:',S.key||'');if(v!==null){S.key=v.trim();save()}}
+async function search(){const q=$('#q').value.trim(),r=$('#res'),k=kind;if(!q)return;if(k=='f'&&!S.key){r.textContent='Najpierw wklej klucz TMDB (przycisk niżej).';return}r.textContent='Szukam…';try{if(k=='f'){const res=await fetch('https://api.themoviedb.org/3/search/movie?language=pl-PL&api_key='+encodeURIComponent(S.key)+'&query='+encodeURIComponent(q));if(!res.ok)throw 0;found=(await res.json()).results.slice(0,9).map(x=>({t:x.title,img:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:'',k}));return show(r)}const u=k=='s'?'https://api.tvmaze.com/search/shows?q=':'https://openlibrary.org/search.json?limit=9&fields=title,cover_i&q=';const j=await(await fetch(u+encodeURIComponent(q))).json();found=k=='s'?j.slice(0,9).map(x=>({t:x.show.name,img:x.show.image?x.show.image.medium:'',k})):j.docs.map(d=>({t:d.title,c:d.cover_i||0,k}));show(r)}catch(x){r.textContent='Nie udało się wyszukać. Sprawdź internet i klucz.'}}
 function pick(i){S.b.unshift({...found[i],s:'want'});save()}
 function manual(){const t=(prompt('Tytuł:',$('#q').value)||'').trim();if(t){S.b.unshift({t,c:0,s:'want',k:kind});save()}}
 function rmb(i){if(confirm('Usunąć z regału?')){S.b.splice(i,1);sel=null;save()}}
