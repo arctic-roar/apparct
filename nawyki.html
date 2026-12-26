@@ -47,23 +47,28 @@ const series=h=>{let k=Object.keys(h.d).sort().reverse(),p=ago(0),n=0;for(const 
 let tab=0,run=null,found=[];
 const card=(h,i)=>{const[I,a]=look(h.n),d=h.d[ago(0)];return '<div class="k" style="--a:'+a+'"><div class="r"><span class="i">'+I+'</span><div><b>'+e(h.n)+'</b><br><small>Seria: '+series(h)+' · co '+h.ev+' dn.</small></div><button class="'+(d?'on':'')+'" onclick="tick('+i+')">'+(d?'✓':'Zrób')+'</button></div>'+(h.min&&!d?'<p><button onclick="start('+i+','+h.min+')">▶ '+h.min+' min</button> <button onclick="start('+i+',2)">Tylko 2 min</button></p>':'')+'</div>'};
 const year=h=>{const y=new Date().getFullYear();let o='<div class="g">';['Sty','Lut','Mar','Kwi','Maj','Cze','Lip','Sie','Wrz','Paź','Lis','Gru'].forEach((m,j)=>{o+='<span>'+m+'</span>';for(let d=1;d<=31;d++){const ok=d<=new Date(y,j+1,0).getDate(),key=y+'-'+String(j+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');o+='<i'+(h.d[key]?' class="on"':ok?'':' style="opacity:0"')+'></i>'}});return o+'</div>'};
-const cover=b=>b.c?'<img class="cv" src="https://covers.openlibrary.org/b/id/'+Number(b.c)+'-M.jpg" alt="">':'<div class="cv">'+e(b.t)+'</div>';
+const cover=b=>{const u=b.img||(b.c?'https://covers.openlibrary.org/b/id/'+Number(b.c)+'-M.jpg':'');return u?'<img class="cv" src="'+e(u)+'" alt="">':'<div class="cv">'+e(b.t)+'</div>'};
 let fresh=null;
 S.b.forEach(b=>{b.s=b.s||(b.done?'read':'now')});
-function shelves(){
-const list=k=>S.b.map((b,i)=>[b,i]).filter(([b])=>b.s==k);
-const covers=(k,btn,to)=>'<div class="shelf">'+(list(k).map(([b,i])=>'<div class="bk">'+cover(b)+e(b.t)+'<br><button onclick="move('+i+',\''+to+'\')">'+btn+'</button> <button onclick="rmb('+i+')">✕</button></div>').join('')||'<small>Pusto</small>')+'</div>';
-const col=['#8c2f39','#1f5f8b','#2f6b4f','#6b4c9a','#b5651d','#34495e'];
-const o='<h2>Regał</h2><div class="k"><input id="q" placeholder="Tytuł lub autor"><button onclick="search()">Szukaj książki</button> <button onclick="manual()">Dodaj ręcznie</button><div id="res" class="shelf"></div></div>'
-+'<div class="k"><b>📖 Czytam teraz</b>'+covers('now','Przeczytana ✓','read')+'</div><div class="k"><b>🔖 Do przeczytania</b>'+covers('want','Zacznij','now')+'</div>'
-+'<div class="k"><b>🏆 Przeczytane: '+list('read').length+'</b><p><small>Stuknij grzbiet, aby wrócić do książki.</small></p><div class="row">'+list('read').map(([b,i])=>'<button class="sp'+(b===fresh?' new':'')+'" style="background:'+col[b.t.length%col.length]+'" onclick="back('+i+')">'+e(b.t)+'</button>').join('')+'</div></div>';
-return o}
-function move(i,to){const b=S.b[i];b.s=to;fresh=to=='read'?b:null;save();cheer();if(fresh){const n=$('.new');if(n)n.scrollIntoView({block:'center',behavior:'smooth'})}fresh=null}
-function back(i){if(confirm('„'+S.b[i].t+'”: przenieść z powrotem do „Czytam teraz”?'))move(i,'now')}
+let kind='b',sort='new',sel=null;
+const K={b:['📚 Książki','Czytam teraz','Do przeczytania','Przeczytane','Przeczytana ✓'],f:['🎬 Filmy','Oglądam','Do obejrzenia','Obejrzane','Obejrzany ✓'],s:['📺 Seriale','Oglądam','Do obejrzenia','Obejrzane','Obejrzany ✓']};
+const stars=(b,i)=>'<div>'+[1,2,3,4,5].map(n=>'<button style="padding:2px 1px;background:none;color:#e5a100;font-size:18px" aria-label="Ocena '+n+'" onclick="rate('+i+','+n+')">'+(n<=(b.r||0)?'★':'☆')+'</button>').join('')+'</div>';
+function shelves(){const L=K[kind];
+const list=st=>{const l=S.b.map((b,i)=>[b,i]).filter(([b])=>(b.k||'b')==kind&&b.s==st);if(sort=='abc')l.sort((x,y)=>x[0].t.localeCompare(y[0].t,'pl'));if(sort=='r')l.sort((x,y)=>(y[0].r||0)-(x[0].r||0));return l};
+const covers=(st,btn,to)=>'<div class="shelf">'+(list(st).map(([b,i])=>'<div class="bk">'+cover(b)+e(b.t)+stars(b,i)+'<button onclick="move('+i+',\''+to+'\')">'+btn+'</button> <button onclick="rmb('+i+')">✕</button></div>').join('')||'<small>Pusto</small>')+'</div>';
+const col=['#8c2f39','#1f5f8b','#2f6b4f','#6b4c9a','#b5651d','#34495e'],x=S.b[sel];
+return '<h2>Regał</h2><div class="r">'+Object.keys(K).map(k=>'<button style="--a:#4b3fd6;flex:1;padding:10px 2px" class="'+(k==kind?'on':'')+'" onclick="kind=\''+k+'\';sel=null;draw()">'+K[k][0]+'</button>').join('')+'</div>'
++'<div class="k"><input id="q" placeholder="Tytuł">'+(kind=='f'?'':'<button onclick="search()">Szukaj</button> ')+'<button onclick="manual()">Dodaj ręcznie</button><div id="res" class="shelf"></div>'+(kind=='s'?'<small>Okładki seriali: TVmaze</small>':'')+'</div>'
++'<select onchange="sort=this.value;draw()">'+[['new','Sortuj: ostatnio dodane'],['abc','Sortuj: tytuł A–Z'],['r','Sortuj: najwyższa ocena']].map(([v,n])=>'<option value="'+v+'"'+(v==sort?' selected':'')+'>'+n+'</option>').join('')+'</select>'
++'<div class="k"><b>'+L[1]+'</b>'+covers('now',L[4],'read')+'</div><div class="k"><b>'+L[2]+'</b>'+covers('want','Zacznij','now')+'</div>'
++'<div class="k"><b>🏆 '+L[3]+': '+list('read').length+'</b><p><small>Stuknij grzbiet, aby ocenić lub przenieść.</small></p><div class="row">'+list('read').map(([b,i])=>'<button class="sp'+(b===fresh?' new':'')+'" style="background:'+col[b.t.length%col.length]+'" onclick="sel='+i+';draw()">'+(b.r?'★'+b.r+' ':'')+e(b.t)+'</button>').join('')+'</div>'
++(x&&x.s=='read'?'<div style="text-align:center"><p><b>'+e(x.t)+'</b></p>'+stars(x,sel)+'<button onclick="move('+sel+',\'now\')">Przenieś z powrotem</button> <button onclick="rmb('+sel+')">Usuń</button></div>':'')+'</div>'}
+function rate(i,n){S.b[i].r=S.b[i].r==n?0:n;save()}
+function move(i,to){const b=S.b[i];sel=null;b.s=to;fresh=to=='read'?b:null;save();cheer();if(fresh){const n=$('.new');if(n)n.scrollIntoView({block:'center',behavior:'smooth'})}fresh=null}
 const SONGS=['Survivor – Eye of the Tiger','Queen – Don’t Stop Me Now','Journey – Don’t Stop Believin’','Eminem – Lose Yourself','Kelly Clarkson – Stronger','Katy Perry – Roar','Bill Conti – Gonna Fly Now','Daft Punk – Harder Better Faster Stronger','Sia – Unstoppable','Imagine Dragons – Believer','Europe – The Final Countdown','Pharrell Williams – Happy','Dawid Podsiadło – Małomiasteczkowy','Perfect – Niewiele ci mogę dać'];
 const song=()=>{const n=SONGS[Math.floor(Date.parse(ago(0))/864e5)%SONGS.length];return '<div class="k"><small>Piosenka na dziś</small><br><b>🎵 '+n+'</b><br><a style="color:inherit" target="_blank" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n)+'">Posłuchaj na YouTube</a></div>'};
 const best=h=>{let p=null,n=0,m=0;for(const d of Object.keys(h.d).sort()){n=p&&gap(d,p)<=h.ev?n+1:1;m=Math.max(m,n);p=d}return m};
-function medals(){const t=S.h.reduce((a,h)=>a+Object.keys(h.d).length,0),b=Math.max(0,...S.h.map(best)),r=S.b.filter(x=>x.s=='read').length;
+function medals(){const t=S.h.reduce((a,h)=>a+Object.keys(h.d).length,0),b=Math.max(0,...S.h.map(best)),r=S.b.filter(x=>x.s=='read'&&(x.k||'b')=='b').length;
 return [['👟','Pierwszy krok',t,1],['🥉','Seria 3',b,3],['🥈','Seria 7',b,7],['🥇','Seria 14',b,14],['💎','Seria 30',b,30],['👑','Seria 100',b,100],['⚡','25 zadań',t,25],['🚀','100 zadań',t,100],['🏔️','365 zadań',t,365],['📗','1 książka',r,1],['📚','5 książek',r,5],['🦉','12 książek',r,12]]}
 const won=()=>medals().filter(m=>m[2]>=m[3]);
 const wall=()=>'<h2>Medale: '+won().length+' / '+medals().length+'</h2><div class="k med">'+medals().map(([i,n,v,g])=>'<div class="'+(v>=g?'':'lock')+'"><span>'+i+'</span><b>'+n+'</b><br>'+Math.min(v,g)+'/'+g+'</div>').join('')+'</div>';
@@ -89,10 +94,10 @@ const h=S.h[run.i],full=run.m>=h.min;run=null;h.d[ago(0)]=1;
 if(full){h.ok=(h.ok||0)+1;if(h.ok>=5){h.ok=0;if(confirm('5 pełnych sesji! Zwiększyć cel do '+(h.min+2)+' min?'))h.min+=2}}
 save();party();cheer()}
 setInterval(tickT,500);
-async function search(){const q=$('#q').value.trim(),r=$('#res');if(!q)return;r.textContent='Szukam…';try{const j=await(await fetch('https://openlibrary.org/search.json?limit=9&fields=title,author_name,cover_i&q='+encodeURIComponent(q))).json();found=j.docs.map(d=>({t:d.title,c:d.cover_i||0}));r.innerHTML=found.map((b,i)=>'<div class="bk" onclick="pick('+i+')">'+cover(b)+e(b.t)+'</div>').join('')||'Brak wyników. Dodaj ręcznie.'}catch(x){r.textContent='Nie udało się wyszukać. Sprawdź internet.'}}
+async function search(){const q=$('#q').value.trim(),r=$('#res'),k=kind;if(!q)return;r.textContent='Szukam…';try{const u=k=='s'?'https://api.tvmaze.com/search/shows?q=':'https://openlibrary.org/search.json?limit=9&fields=title,cover_i&q=';const j=await(await fetch(u+encodeURIComponent(q))).json();found=k=='s'?j.slice(0,9).map(x=>({t:x.show.name,img:x.show.image?x.show.image.medium:'',k})):j.docs.map(d=>({t:d.title,c:d.cover_i||0,k}));r.innerHTML=found.map((b,i)=>'<div class="bk" onclick="pick('+i+')">'+cover(b)+e(b.t)+'</div>').join('')||'Brak wyników. Dodaj ręcznie.'}catch(x){r.textContent='Nie udało się wyszukać.'}}
 function pick(i){S.b.unshift({...found[i],s:'want'});save()}
-function manual(){const t=(prompt('Tytuł książki:')||'').trim();if(t){S.b.unshift({t,c:0,s:'want'});save()}}
-function rmb(i){if(confirm('Usunąć książkę?')){S.b.splice(i,1);save()}}
+function manual(){const t=(prompt('Tytuł:',$('#q').value)||'').trim();if(t){S.b.unshift({t,c:0,s:'want',k:kind});save()}}
+function rmb(i){if(confirm('Usunąć z regału?')){S.b.splice(i,1);sel=null;save()}}
 function ics(i){const h=S.h[i],n=h.n.replace(/[\\;,]/g,'\\$&'),d=ago(0).replace(/-/g,''),t=(h.at||'19:00').replace(':','')+'00';
 const x=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//nawyki//PL','BEGIN:VEVENT','UID:'+Date.now()+'@nawyki','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+t,'DURATION:PT15M','RRULE:FREQ=DAILY;INTERVAL='+h.ev,'SUMMARY:'+n,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+n,'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/calendar'}));a.download='nawyk.ics';a.click()}
